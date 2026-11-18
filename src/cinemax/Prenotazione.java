@@ -1,4 +1,3 @@
-
 package cinemax;
 
 /**
@@ -17,9 +16,9 @@ public class Prenotazione {
     /**
      * Crea una nuova prenotazione.
      *
-     * @param codice codice univoco della prenotazione
-     * @param cliente cliente che ha effettuato la prenotazione
-     * @param proiezione proiezione per cui si prenota
+     * @param codice      codice univoco della prenotazione
+     * @param cliente     cliente che ha effettuato la prenotazione
+     * @param proiezione  proiezione per cui si prenota
      * @param numeroPosti numero di posti richiesti
      */
     public Prenotazione(String codice, Utente cliente, Proiezione proiezione, int numeroPosti) {
@@ -39,6 +38,16 @@ public class Prenotazione {
 
     public Proiezione getProiezione() {
         return proiezione;
+    }
+
+    /**
+     * Aggiorna la proiezione associata a questa prenotazione
+     * (utilizzato in caso di modifica/cambio data da parte del cliente).
+     *
+     * @param proiezione nuova proiezione selezionata
+     */
+    public void setProiezione(Proiezione proiezione) {
+        this.proiezione = proiezione;
     }
 
     public int getNumeroPosti() {

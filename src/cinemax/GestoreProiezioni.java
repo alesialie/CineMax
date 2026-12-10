@@ -5,8 +5,12 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**@author Elisabetta Della Moretta**/
-
+/**
+ * Gestisce il palinsesto delle proiezioni, le ricerche e le modifiche
+ * consentite ai proiezionisti.
+ *
+ * @author Elisabetta Della Moretta - Matricola:760859 - Sede: VA
+ */
 /** gestione dati fatta in un altro file**/
 
 public class GestoreProiezioni {
@@ -30,7 +34,6 @@ public class GestoreProiezioni {
 
         if (Titolo == null || Titolo.isEmpty())
             return proiezioni;
-
 
         for(Proiezione p : proiezioni){
             if(p.getFilm() != null && p.getFilm().titoloContiene(Titolo)){
@@ -186,7 +189,8 @@ public class GestoreProiezioni {
      * @return true se modificata con successo, false altrimenti.
      */
 
-    public boolean modificaProiezione(Utente utente, Proiezione proiezioneDaModificare, LocalDateTime nuovaDataOra) {
+    public boolean modificaProiezione(Utente utente, Proiezione proiezioneDaModificare,
+                                      LocalDateTime nuovaDataOra, GestorePrenotazioni gestorePrenotazioni) {
 
         if(utente == null || utente.getRuolo() != Ruolo.PROIEZIONISTA){
             return false;
@@ -197,6 +201,10 @@ public class GestoreProiezioni {
         }
 
         if (!proiezioni.contains(proiezioneDaModificare)) {
+            return false;
+        }
+
+        if (gestorePrenotazioni != null && gestorePrenotazioni.haPrenotazioni(proiezioneDaModificare)) {
             return false;
         }
 

@@ -6,7 +6,7 @@ import java.util.Objects;
 /**
  * Rappresenta una proiezione di un {@link Film} in una data e ora precise,
  * con un costo del biglietto associato.
- * @author Elisabetta Della Moretta
+ * @author Elisabetta Della Moretta - Matricola:760859 - Sede: VA
  */
 public class Proiezione {
 
@@ -54,6 +54,9 @@ public class Proiezione {
      * @return true se le due proiezioni si sovrappongono nel tempo
      */
     public boolean siSovrappone(Proiezione altra) {
+        if (altra == null || this.dataOra == null || altra.dataOra == null || this.film == null || altra.film == null) {
+            return false;
+        }
         LocalDateTime inizioA = this.dataOra;
         LocalDateTime fineA = this.dataOra.plusMinutes(this.film.getDurataMinuti());
         LocalDateTime inizioB = altra.dataOra;

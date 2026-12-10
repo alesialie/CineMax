@@ -4,7 +4,7 @@ package cinemax;
  * Rappresenta la prenotazione di uno o piu posti per una {@link Proiezione}
  * da parte di un {@link Utente} con ruolo {@link Ruolo#CLIENTE}.
  *
- * @author Ranya El Kachtaoui
+ * @author Ranya El Kachtaoui - Matricola: 761627 - Sede: VA
  */
 public class Prenotazione {
 
@@ -16,9 +16,9 @@ public class Prenotazione {
     /**
      * Crea una nuova prenotazione.
      *
-     * @param codice      codice univoco della prenotazione
-     * @param cliente     cliente che ha effettuato la prenotazione
-     * @param proiezione  proiezione per cui si prenota
+     * @param codice codice univoco della prenotazione
+     * @param cliente cliente che ha effettuato la prenotazione
+     * @param proiezione proiezione per cui si prenota
      * @param numeroPosti numero di posti richiesti
      */
     public Prenotazione(String codice, Utente cliente, Proiezione proiezione, int numeroPosti) {
@@ -40,12 +40,7 @@ public class Prenotazione {
         return proiezione;
     }
 
-    /**
-     * Aggiorna la proiezione associata a questa prenotazione
-     * (utilizzato in caso di modifica/cambio data da parte del cliente).
-     *
-     * @param proiezione nuova proiezione selezionata
-     */
+    // [AGGIUNTA] Setter necessario per la funzionalità modificaPrenotazione()
     public void setProiezione(Proiezione proiezione) {
         this.proiezione = proiezione;
     }
@@ -65,6 +60,7 @@ public class Prenotazione {
 
     @Override
     public String toString() {
-        return codice + " - " + cliente.getCognome() + " - " + proiezione + " - " + numeroPosti + " posti";
+        String cognomeCliente = (cliente != null) ? cliente.getCognome() : "N/D";
+        return codice + " - " + cognomeCliente + " - " + proiezione + " - " + numeroPosti + " posti";
     }
 }

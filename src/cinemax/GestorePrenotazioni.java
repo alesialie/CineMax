@@ -2,10 +2,14 @@ package cinemax;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.Period;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Gestisce le prenotazioni dei clienti e le ricerche da parte dei bigliettai.
+ *
+ * @author Ranya El Kachtaoui - Matricola: 761627 - Sede: VA
+ */
 public class GestorePrenotazioni {
 
     private final List<Prenotazione> prenotazioni;
@@ -22,6 +26,8 @@ public class GestorePrenotazioni {
         return new ArrayList<>(prenotazioni);
     }
 
+    // ==================== Gestione Prenotazioni (Cliente) ====================
+
     public boolean effettuaPrenotazione(String codice, Utente cliente, Proiezione proiezione, int numeroPosti) {
         if (codice == null || codice.trim().isEmpty() || cliente == null || proiezione == null || numeroPosti <= 0) {
             return false;
@@ -33,14 +39,6 @@ public class GestorePrenotazioni {
 
         if (proiezione.getDataOra().isBefore(LocalDateTime.now())) {
             return false;
-        }
-
-        int etaMinima = proiezione.getFilm().getEtaMinima();
-        if (etaMinima > 0 && cliente.getDataNascita() != null) {
-            int etaCliente = Period.between(cliente.getDataNascita(), LocalDate.now()).getYears();
-            if (etaCliente < etaMinima) {
-                return false;
-            }
         }
 
         if (cercaPerCodice(codice) != null) {
@@ -57,8 +55,9 @@ public class GestorePrenotazioni {
     }
 
     /**
-     * Modifica una prenotazione esistente assegnandola a una nuova proiezione,
-     * a patto che sia la vecchia che la nuova data siano future e ci siano posti disponibili.
+     * [AGGIUNTA] Modifica (cambio proiezione/data) di una prenotazione esistente,
+     * a patto che sia la vecchia che la nuova data siano successive alla data odierna
+     * e che ci siano abbastanza posti disponibili nella nuova proiezione.
      */
     public boolean modificaPrenotazione(Utente cliente, Prenotazione prenotazione, Proiezione nuovaProiezione) {
         if (cliente == null || prenotazione == null || nuovaProiezione == null) {
@@ -74,21 +73,11 @@ public class GestorePrenotazioni {
             return false;
         }
 
-        int etaMinima = nuovaProiezione.getFilm().getEtaMinima();
-        if (etaMinima > 0 && cliente.getDataNascita() != null) {
-            int etaCliente = Period.between(cliente.getDataNascita(), LocalDate.now()).getYears();
-            if (etaCliente < etaMinima) {
-                return false;
-            }
-        }
-
-        int postiRichiesti = prenotazione.getNumeroPosti();
-        int postiDisponibili = getPostiDisponibili(nuovaProiezione);
         if (prenotazione.getProiezione().equals(nuovaProiezione)) {
-            postiDisponibili += postiRichiesti;
+            return false;
         }
 
-        if (postiRichiesti > postiDisponibili) {
+        if (prenotazione.getNumeroPosti() > getPostiDisponibili(nuovaProiezione)) {
             return false;
         }
 
@@ -115,6 +104,8 @@ public class GestorePrenotazioni {
         return prenotazioni.remove(prenotazione);
     }
 
+    // ==================== Consultazione e Ricerca (Cliente & Bigliettaio) ====================
+
     public Prenotazione cercaPerCodice(String codice) {
         if (codice == null) {
             return null;
@@ -127,58 +118,76 @@ public class GestorePrenotazioni {
         return null;
     }
 
+    /**
+     * [AGGIUNTA] Ricerca prenotazioni per nome e/o cognome del cliente (bigliettaio).
+     */
+    public List<Prenotazione> cercaPerCliente(String nome, String cognome) {
+        List<Prenotazione> risultato = new ArrayList<>();
+        for (Prenotazione p : prenotazioni) {
+            Utente c = p.getCliente();
+            if (c == null) continue;
+
+            boolean matchNome = (nome == null || nome.isBlank()) ||
+                    c.getNome().toLowerCase().contains(nome.trim().toLowerCase());
+            boolean matchCognome = (cognome == null || cognome.isBlank()) ||
+                    c.getCognome().toLowerCase().contains(cognome.trim().toLowerCase());
+
+            if (matchNome && matchCognome) {
+                risultato.add(p);
+            }
+        }
+        return risultato;
+    }
+
+    /**
+     * [AGGIUNTA] Ricerca prenotazioni per titolo (anche parziale) del film (bigliettaio).
+     */
+    public List<Prenotazione> cercaPerTitoloFilm(String titolo) {
+        List<Prenotazione> risultato = new ArrayList<>();
+        if (titolo == null || titolo.isBlank()) {
+            return getPrenotazioni();
+        }
+        for (Prenotazione p : prenotazioni) {
+            if (p.getProiezione() != null && p.getProiezione().getFilm() != null &&
+                    p.getProiezione().getFilm().titoloContiene(titolo.trim())) {
+                risultato.add(p);
+            }
+        }
+        return risultato;
+    }
+
+    /**
+     * [AGGIUNTA] Ricerca prenotazioni per intervallo di date (bigliettaio).
+     */
+    public List<Prenotazione> cercaPerIntervalloDate(LocalDateTime inizio, LocalDateTime fine) {
+        List<Prenotazione> risultato = new ArrayList<>();
+        for (Prenotazione p : prenotazioni) {
+            if (p.getProiezione() == null || p.getProiezione().getDataOra() == null) continue;
+            LocalDateTime dataProiezione = p.getProiezione().getDataOra();
+
+            boolean ok = true;
+            if (inizio != null && dataProiezione.isBefore(inizio)) {
+                ok = false;
+            }
+            if (fine != null && dataProiezione.isAfter(fine)) {
+                ok = false;
+            }
+            if (ok) {
+                risultato.add(p);
+            }
+        }
+        return risultato;
+    }
+
+    /**
+     * [AGGIUNTA] Restituisce le prenotazioni relative alle proiezioni della data odierna (bigliettaio).
+     */
     public List<Prenotazione> getPrenotazioniOdierne() {
         List<Prenotazione> risultato = new ArrayList<>();
         LocalDate oggi = LocalDate.now();
         for (Prenotazione p : prenotazioni) {
-            if (p.getProiezione().getDataOra().toLocalDate().equals(oggi)) {
-                risultato.add(p);
-            }
-        }
-        return risultato;
-    }
-
-    public List<Prenotazione> cercaPerCliente(String nominativo) {
-        List<Prenotazione> risultato = new ArrayList<>();
-        if (nominativo == null || nominativo.isBlank()) {
-            return risultato;
-        }
-        String query = nominativo.toLowerCase().trim();
-        for (Prenotazione p : prenotazioni) {
-            String nomeCompleto = (p.getCliente().getNome() + " " + p.getCliente().getCognome()).toLowerCase();
-            String cognomeNome = (p.getCliente().getCognome() + " " + p.getCliente().getNome()).toLowerCase();
-            if (nomeCompleto.contains(query) || cognomeNome.contains(query)) {
-                risultato.add(p);
-            }
-        }
-        return risultato;
-    }
-
-    public List<Prenotazione> cercaPerTitoloFilm(String titolo) {
-        List<Prenotazione> risultato = new ArrayList<>();
-        if (titolo == null || titolo.isBlank()) {
-            return risultato;
-        }
-        for (Prenotazione p : prenotazioni) {
-            if (p.getProiezione().getFilm().titoloContiene(titolo)) {
-                risultato.add(p);
-            }
-        }
-        return risultato;
-    }
-
-    public List<Prenotazione> cercaPerIntervalloDate(LocalDateTime inizio, LocalDateTime fine) {
-        List<Prenotazione> risultato = new ArrayList<>();
-        for (Prenotazione p : prenotazioni) {
-            LocalDateTime dataProiezione = p.getProiezione().getDataOra();
-            boolean valida = true;
-            if (inizio != null && dataProiezione.isBefore(inizio)) {
-                valida = false;
-            }
-            if (fine != null && dataProiezione.isAfter(fine)) {
-                valida = false;
-            }
-            if (valida) {
+            if (p.getProiezione() != null && p.getProiezione().getDataOra() != null &&
+                    p.getProiezione().getDataOra().toLocalDate().equals(oggi)) {
                 risultato.add(p);
             }
         }
@@ -243,6 +252,7 @@ public class GestorePrenotazioni {
         if (proiezione == null) {
             return 0;
         }
+        // [MODIFICA] Usa la costante centralizzata di Proiezione
         return Proiezione.CAPIENZA_SALA - getPostiOccupati(proiezione);
     }
 

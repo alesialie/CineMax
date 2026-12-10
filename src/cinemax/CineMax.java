@@ -599,4 +599,125 @@ public class CineMax {
         }
 
     }
+
+    // ==================== AREA BIGLIETTAIO ====================
+
+    /**
+     * [AGGIUNTA] Sottomenu riservato agli utenti con ruolo BIGLIETTAIO.
+     */
+    private static void menuBigliettaio(Scanner scanner, GestorePrenotazioni gestorePrenotazioni) {
+        boolean inMenu = true;
+
+        while (inMenu) {
+            System.out.println("\n=== AREA BIGLIETTAIO ===");
+            System.out.println("1. Visualizza prenotazioni odierne");
+            System.out.println("2. Cerca prenotazione per codice");
+            System.out.println("3. Cerca prenotazioni per nome/cognome cliente");
+            System.out.println("4. Cerca prenotazioni per titolo film");
+            System.out.println("5. Cerca prenotazioni per intervallo di date");
+            System.out.println("0. Logout");
+            System.out.print("Scelta: ");
+
+            String scelta = scanner.nextLine().trim();
+            DateTimeFormatter fmtData = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+            switch (scelta) {
+                case "1":
+                    mostraPrenotazioniBigliettaio(scanner, gestorePrenotazioni.getPrenotazioniOdierne());
+                    break;
+
+                case "2":
+                    System.out.print("Inserisci codice prenotazione: ");
+                    String codice = scanner.nextLine().trim();
+                    Prenotazione trovata = gestorePrenotazioni.cercaPerCodice(codice);
+                    if (trovata == null) {
+                        System.out.println("Nessuna prenotazione trovata con questo codice.");
+                    } else {
+                        stampaDettaglioPrenotazione(trovata);
+                    }
+                    break;
+
+                case "3":
+                    System.out.print("Nome cliente (INVIO per saltare): ");
+                    String nome = scanner.nextLine().trim();
+                    System.out.print("Cognome cliente (INVIO per saltare): ");
+                    String cognome = scanner.nextLine().trim();
+                    mostraPrenotazioniBigliettaio(scanner, gestorePrenotazioni.cercaPerCliente(nome, cognome));
+                    break;
+
+                case "4":
+                    System.out.print("Titolo film: ");
+                    String titolo = scanner.nextLine().trim();
+                    mostraPrenotazioniBigliettaio(scanner, gestorePrenotazioni.cercaPerTitoloFilm(titolo));
+                    break;
+
+                case "5":
+                    try {
+                        System.out.print("Data inizio (GG/MM/AAAA, INVIO per nessun limite): ");
+                        String iniStr = scanner.nextLine().trim();
+                        LocalDateTime inizio = iniStr.isEmpty() ? null : LocalDate.parse(iniStr, fmtData).atStartOfDay();
+
+                        System.out.print("Data fine (GG/MM/AAAA, INVIO per nessun limite): ");
+                        String finStr = scanner.nextLine().trim();
+                        LocalDateTime fine = finStr.isEmpty() ? null : LocalDate.parse(finStr, fmtData).atTime(23, 59);
+
+                        mostraPrenotazioniBigliettaio(scanner, gestorePrenotazioni.cercaPerIntervalloDate(inizio, fine));
+                    } catch (DateTimeParseException e) {
+                        System.out.println("Errore: Formato data non valido. Usare GG/MM/AAAA.");
+                    }
+                    break;
+
+                case "0":
+                    inMenu = false;
+                    System.out.println("Logout effettuato.");
+                    break;
+
+                default:
+                    System.out.println("Scelta non valida.");
+            }
+        }
+    }
+
+    private static void mostraPrenotazioniBigliettaio(Scanner scanner, List<Prenotazione> lista) {
+        if (lista == null || lista.isEmpty()) {
+            System.out.println("Nessuna prenotazione trovata.");
+            return;
+        }
+
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+        System.out.println("\n--- ELENCO PRENOTAZIONI ---");
+        for (int i = 0; i < lista.size(); i++) {
+            Prenotazione p = lista.get(i);
+            System.out.println((i + 1) + ". Codice: " + p.getCodice() +
+                    " | Cliente: " + p.getCliente().getNome() + " " + p.getCliente().getCognome() +
+                    " | Film: " + p.getProiezione().getFilm().getTitolo() +
+                    " | Data/Ora: " + p.getProiezione().getDataOra().format(fmt));
+        }
+
+        System.out.print("\nInserisci il numero della prenotazione per visualizzarne i dettagli (0 per tornare indietro): ");
+        try {
+            int scelta = Integer.parseInt(scanner.nextLine().trim());
+            if (scelta == 0) return;
+            if (scelta < 1 || scelta > lista.size()) {
+                System.out.println("Selezione non valida.");
+                return;
+            }
+            stampaDettaglioPrenotazione(lista.get(scelta - 1));
+        } catch (NumberFormatException e) {
+            System.out.println("Inserire un numero valido.");
+        }
+    }
+
+    private static void stampaDettaglioPrenotazione(Prenotazione p) {
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+        System.out.println("\n--- DETTAGLIO PRENOTAZIONE ---");
+        System.out.println("Codice prenotazione: " + p.getCodice());
+        System.out.println("Cliente: " + p.getCliente().getNome() + " " + p.getCliente().getCognome());
+        System.out.println("Film: " + p.getProiezione().getFilm().getTitolo());
+        System.out.println("Data e ora proiezione: " + p.getProiezione().getDataOra().format(fmt));
+        System.out.println("Numero biglietti: " + p.getNumeroPosti());
+        System.out.println("Costo unitario: €" + p.getProiezione().getCostoBiglietto());
+        System.out.println("Costo totale: €" + p.getCostoTotale());
+    }
+
 }

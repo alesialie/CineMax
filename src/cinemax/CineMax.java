@@ -393,14 +393,16 @@ public class CineMax {
     /**
      * Sottomenu riservato agli utenti con ruolo PROIEZIONISTA.
      */
-    private static void menuProiezionista(Scanner scanner, Utente proiezionista, GestoreProiezioni gestoreProiezioni, GestorePrenotazioni gestorePrenotazioni) {
+    private static void menuProiezionista(Scanner scanner, Utente proiezionista,
+                                          GestoreProiezioni gestoreProiezioni, GestorePrenotazioni gestorePrenotazioni) {
         boolean inMenu = true;
 
         while (inMenu) {
             System.out.println("\n=== AREA PROIEZIONISTA ===");
             System.out.println("1. Visualizza proiezioni");
             System.out.println("2. Inserisci nuova proiezione");
-            System.out.println("3. Rimuovi proiezione");
+            System.out.println("3. Modifica data/ora proiezione");
+            System.out.println("4. Rimuovi proiezione");
             System.out.println("0. Logout");
             System.out.print("Scelta: ");
 
@@ -416,6 +418,10 @@ public class CineMax {
                     break;
 
                 case "3":
+                    modificaProiezioneMenu(scanner, proiezionista, gestoreProiezioni, gestorePrenotazioni);
+                    break;
+
+                case "4":
                     rimuoviProiezione(scanner, proiezionista, gestoreProiezioni, gestorePrenotazioni);
                     break;
 
@@ -481,6 +487,62 @@ public class CineMax {
             System.out.println("\nErrore: Formato data/ora non valido. Usare GG/MM/AAAA HH:mm.");
         } catch (NumberFormatException e) {
             System.out.println("\nErrore: Inserire un numero valido per anno, durata, età o costo.");
+        }
+    }
+
+    /**
+     * procedura per modificare data/ora di una proiezione
+     */
+    private static void modificaProiezioneMenu(Scanner scanner, Utente proiezionista,
+                                               GestoreProiezioni gestoreProiezioni, GestorePrenotazioni gestorePrenotazioni) {
+        List<Proiezione> proiezioni = gestoreProiezioni.getProiezioni();
+
+        if (proiezioni.isEmpty()) {
+            System.out.println("\nNessuna proiezione presente nel sistema.");
+            return;
+        }
+
+        System.out.println("\n--- MODIFICA DATA/ORA PROIEZIONE ---");
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
+        for (int i = 0; i < proiezioni.size(); i++) {
+            Proiezione p = proiezioni.get(i);
+            System.out.println((i + 1) + ". " + p.getFilm().getTitolo() + " | Data attuale: " + p.getDataOra().format(fmt));
+        }
+
+        try {
+            System.out.print("\nSeleziona il numero della proiezione da modificare (0 per annullare): ");
+            int indice = Integer.parseInt(scanner.nextLine().trim());
+            if (indice == 0) return;
+
+            if (indice < 1 || indice > proiezioni.size()) {
+                System.out.println("Selezione non valida.");
+                return;
+            }
+
+            Proiezione daModificare = proiezioni.get(indice - 1);
+
+            if (gestorePrenotazioni.haPrenotazioni(daModificare)) {
+                System.out.println("\nImpossibile modificare: ci sono già prenotazioni attive per questa proiezione!");
+                return;
+            }
+
+            System.out.print("Inserisci nuova Data e Ora (formato GG/MM/AAAA HH:mm): ");
+            LocalDateTime nuovaDataOra = LocalDateTime.parse(scanner.nextLine().trim(), fmt);
+
+            boolean esito = gestoreProiezioni.modificaProiezione(proiezionista, daModificare, nuovaDataOra, gestorePrenotazioni);
+
+            if (esito) {
+                gestoreProiezioni.salvaDati();
+                System.out.println("\nProiezione modificata e salvata con successo!");
+            } else {
+                System.out.println("\nImpossibile modificare la proiezione (orario sovrapposto o prenotazioni presenti).");
+            }
+
+        } catch (DateTimeParseException e) {
+            System.out.println("\nErrore: Formato data/ora non valido. Usare GG/MM/AAAA HH:mm.");
+        } catch (NumberFormatException e) {
+            System.out.println("\nErrore: Inserire un numero valido.");
         }
     }
 

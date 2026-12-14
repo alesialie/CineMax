@@ -4,7 +4,7 @@ package cinemax;
  * Rappresenta un film, con le informazioni richieste dal progetto CineMax:
  * titolo, genere, regista, anno, durata ed eta minima consigliata.
  *
- * @author Sara Parenzan
+ * @author Sara Parenzan - Matricola: 761574 - Sede: VA
  */
 public class Film {
 
@@ -66,8 +66,8 @@ public class Film {
      * @return true se il titolo contiene il testo indicato
      */
     public boolean titoloContiene(String testo) {
-        if (testo == null) {
-            return true;
+        if (titolo == null || testo == null) {
+            return false;
         }
         return titolo.toLowerCase().contains(testo.toLowerCase());
     }

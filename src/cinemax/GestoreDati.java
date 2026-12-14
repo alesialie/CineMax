@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.time.LocalDateTime;
 
@@ -14,11 +15,13 @@ import java.time.LocalDateTime;
  * Gestisce la lettura e la scrittura dei dati su file CSV nella cartella "data",
  * utilizzando la virgola come separatore dei campi.
  *
- * @author Sara Parenzan
+ * @author Sara Parenzan - Matricola: 761574 - Sede: VA
  */
 public class GestoreDati {
 
     private static final String DIRECTORY_DATI = "data/";
+    private static final DateTimeFormatter FORMATO_DATA_ORA =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     /**
      * Salva la lista degli utenti su un file CSV specificato ("utenti.csv").
@@ -26,6 +29,8 @@ public class GestoreDati {
      * @param nomeFile nome del file (es. "utenti.csv")
      * @param utenti lista degli utenti da salvare
      */
+
+    // ==================== UTENTI ====================
     public static void salvaUtenti(String nomeFile, List<Utente> utenti) {
         String percorso = DIRECTORY_DATI + nomeFile;
         try (PrintWriter pw = new PrintWriter(new FileWriter(percorso))) {
@@ -63,8 +68,10 @@ public class GestoreDati {
                     continue;
                 }
 
-                // Divide la riga usando la virgola come separatore (-1 mantiene i campi vuoti)
-                String[] parti = riga.split(",", -1);
+                String[] parti = splittaRigaCsv(riga);
+                if (parti.length >= 1 && parti[0].trim().equalsIgnoreCase("nome")) {
+                    continue;
+                }
                 if (parti.length >= 7) {
                     String nome = parti[0];
                     String cognome = parti[1];
@@ -72,11 +79,11 @@ public class GestoreDati {
                     String passwordCifrata = parti[3];
                     LocalDate dataNascita = parti[4].isEmpty() ? null : LocalDate.parse(parti[4]);
                     String domicilio = parti[5];
-                    Ruolo ruolo = Ruolo.valueOf(parti[6]);
+                    Ruolo ruolo = Ruolo.valueOf(parti[6].trim().toUpperCase());
 
                     // Ricostruisce l'oggetto Utente con il costruttore originale
-                    Utente u = new Utente(nome, cognome, username, passwordCifrata, dataNascita, domicilio, ruolo);
-                    utenti.add(u);
+                    utenti.add(new Utente(nome, cognome, username, passwordCifrata, dataNascita, domicilio, ruolo));
+
                 }
             }
         } catch (IOException e) {
@@ -85,19 +92,20 @@ public class GestoreDati {
         return utenti;
     }
 
+    // ==================== PROIEZIONI ====================
     public static void salvaProiezioni(String nomeFile, List<Proiezione> proiezioni) {
         String percorso = DIRECTORY_DATI + nomeFile;
         try (PrintWriter pw = new PrintWriter(new FileWriter(percorso))) {
             for (Proiezione p : proiezioni) {
                 Film f = p.getFilm();
                 String riga = String.join(",",
+                        "\"" + p.getDataOra().format(FORMATO_DATA_ORA) + "\"",
                         gestisciVirgole(f.getTitolo()),
                         gestisciVirgole(f.getGenere()),
                         gestisciVirgole(f.getRegista()),
                         String.valueOf(f.getAnno()),
                         String.valueOf(f.getDurataMinuti()),
                         String.valueOf(f.getEtaMinima()),
-                        p.getDataOra().toString(),
                         String.valueOf(p.getCostoBiglietto())
                 );
                 pw.println(riga);
@@ -117,20 +125,21 @@ public class GestoreDati {
                 if (riga.trim().isEmpty()) {
                     continue;
                 }
-                String[] parti = riga.split(",", -1);
+                String[] parti = splittaRigaCsv(riga);
+                if (parti.length >= 1 && parti[0].trim().equalsIgnoreCase("data_ora_proiezione")) {
+                    continue;
+                }
                 if (parti.length >= 8) {
-                    String titolo = parti[0];
-                    String genere = parti[1];
-                    String regista = parti[2];
-                    int anno = Integer.parseInt(parti[3]);
-                    int durataMinuti = Integer.parseInt(parti[4]);
-                    int etaMinima = Integer.parseInt(parti[5]);
+                    LocalDateTime dataOra = LocalDateTime.parse(parti[0].trim(), FORMATO_DATA_ORA);
+                    String titolo = parti[1].trim();
+                    String genere = parti[2].trim();
+                    String regista = parti[3].trim();
+                    int anno = Integer.parseInt(parti[4].trim());
+                    int durataMinuti = Integer.parseInt(parti[5].trim());
+                    int etaMinima = Integer.parseInt(parti[6].trim());
+                    double costoBiglietto = Double.parseDouble(parti[7].trim());
 
                     Film film = new Film(titolo, genere, regista, anno, durataMinuti, etaMinima);
-
-                    LocalDateTime dataOra = LocalDateTime.parse(parti[6]);
-                    double costoBiglietto = Double.parseDouble(parti[7]);
-
                     Proiezione proiezione = new Proiezione(film, dataOra, costoBiglietto);
                     proiezioni.add(proiezione);
                 }
@@ -141,6 +150,7 @@ public class GestoreDati {
         return proiezioni;
     }
 
+    // ==================== PRENOTAZIONI ====================
     public static void salvaPrenotazioni(String nomeFile, List<Prenotazione> prenotazioni) {
         String percorso = DIRECTORY_DATI + nomeFile;
         try (PrintWriter pw = new PrintWriter(new FileWriter(percorso))) {
@@ -150,6 +160,7 @@ public class GestoreDati {
                         gestisciVirgole(pr.getCliente().getUsername()),
                         gestisciVirgole(pr.getProiezione().getFilm().getTitolo()),
                         pr.getProiezione().getDataOra().toString(),
+                        pr.getProiezione().getDataOra().format(FORMATO_DATA_ORA),
                         String.valueOf(pr.getNumeroPosti())
                 );
                 pw.println(riga);
@@ -173,13 +184,18 @@ public class GestoreDati {
                 if (riga.trim().isEmpty()) {
                     continue;
                 }
-                String[] parti = riga.split(",", -1);
+
+                String[] parti = splittaRigaCsv(riga);
+                if (parti.length >= 1 && (parti[0].trim().equalsIgnoreCase("codice")
+                        || parti[0].trim().equalsIgnoreCase("id"))) {
+                    continue;
+                }
                 if (parti.length >= 5) {
-                    String codice = parti[0];
-                    String usernameCliente = parti[1];
-                    String titoloFilm = parti[2];
-                    LocalDateTime dataOraProiezione = LocalDateTime.parse(parti[3]);
-                    int numeroPosti = Integer.parseInt(parti[4]);
+                    String codice = parti[0].trim();
+                    String usernameCliente = parti[1].trim();
+                    String titoloFilm = parti[2].trim();
+                    LocalDateTime dataOraProiezione = LocalDateTime.parse(parti[3].trim());
+                    int numeroPosti = Integer.parseInt(parti[4].trim());
 
                     // Ricerca l'utente corrispondente per username
                     Utente clienteTrovato = null;
@@ -201,8 +217,7 @@ public class GestoreDati {
 
                     // Se entrambi esistono, crea e aggiunge la prenotazione
                     if (clienteTrovato != null && proiezioneTrovata != null) {
-                        Prenotazione pr = new Prenotazione(codice, clienteTrovato, proiezioneTrovata, numeroPosti);
-                        prenotazioni.add(pr);
+                        prenotazioni.add(new Prenotazione(codice, clienteTrovato, proiezioneTrovata, numeroPosti));
                     }
                 }
             }
@@ -224,5 +239,25 @@ public class GestoreDati {
             return "\"" + testo + "\"";
         }
         return testo;
+    }
+
+    private static String[] splittaRigaCsv(String riga) {
+        List<String> campi = new ArrayList<>();
+        StringBuilder attuale = new StringBuilder();
+        boolean traVirgolette = false;
+
+        for (int i = 0; i < riga.length(); i++) {
+            char c = riga.charAt(i);
+            if (c == '"') {
+                traVirgolette = !traVirgolette;
+            } else if (c == ',' && !traVirgolette) {
+                campi.add(attuale.toString());
+                attuale.setLength(0);
+            } else {
+                attuale.append(c);
+            }
+        }
+        campi.add(attuale.toString());
+        return campi.toArray(new String[0]);
     }
 }

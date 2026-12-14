@@ -211,7 +211,7 @@ public class GestoreProiezioni {
         Proiezione temp = new Proiezione(proiezioneDaModificare.getFilm(), nuovaDataOra, proiezioneDaModificare.getCostoBiglietto());
 
         for (Proiezione p : proiezioni) {
-            if (!p.equals(proiezioneDaModificare)) {
+            if (p != proiezioneDaModificare) {
                 if (p.siSovrappone(temp)) {
                     return false;
                 }

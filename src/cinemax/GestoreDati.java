@@ -20,8 +20,7 @@ import java.time.LocalDateTime;
 public class GestoreDati {
 
     private static final String DIRECTORY_DATI = "data/";
-    private static final DateTimeFormatter FORMATO_DATA_ORA =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter FORMATO_DATA_ORA = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss");
 
     /**
      * Salva la lista degli utenti su un file CSV specificato ("utenti.csv").
@@ -95,11 +94,20 @@ public class GestoreDati {
     // ==================== PROIEZIONI ====================
     public static void salvaProiezioni(String nomeFile, List<Proiezione> proiezioni) {
         String percorso = DIRECTORY_DATI + nomeFile;
+        java.util.Set<String> giaScritte = new java.util.HashSet<>(); // <--- MODIFICATO: evita duplicati
+
         try (PrintWriter pw = new PrintWriter(new FileWriter(percorso))) {
             for (Proiezione p : proiezioni) {
                 Film f = p.getFilm();
+                String dataOraFormattata = p.getDataOra().format(FORMATO_DATA_ORA);
+                String chiave = dataOraFormattata + "|" + gestisciVirgole(f.getTitolo()); // <--- MODIFICATO
+
+                if (!giaScritte.add(chiave)) { // <--- MODIFICATO: salta se già presente
+                    continue;
+                }
+
                 String riga = String.join(",",
-                        "\"" + p.getDataOra().format(FORMATO_DATA_ORA) + "\"",
+                        "\"" + dataOraFormattata + "\"",
                         gestisciVirgole(f.getTitolo()),
                         gestisciVirgole(f.getGenere()),
                         gestisciVirgole(f.getRegista()),
@@ -174,6 +182,7 @@ public class GestoreDati {
      * Carica le prenotazioni. Nota: ha bisogno della lista degli utenti e delle proiezioni
      * già caricate per associare gli oggetti corretti (`Utente` e `Proiezione`).
      */
+
     public static List<Prenotazione> caricaPrenotazioni(String nomeFile, List<Utente> utenti, List<Proiezione> proiezioni) {
         List<Prenotazione> prenotazioni = new ArrayList<>();
         String percorso = DIRECTORY_DATI + nomeFile;
@@ -193,8 +202,7 @@ public class GestoreDati {
                 if (parti.length >= 5) {
                     String codice = parti[0].trim();
                     String usernameCliente = parti[1].trim();
-                    String titoloFilm = parti[2].trim();
-                    LocalDateTime dataOraProiezione = LocalDateTime.parse(parti[3].trim());
+                    String titoloFilm = parti[2].trim();LocalDateTime dataOraProiezione = LocalDateTime.parse(parti[3].trim(), FORMATO_DATA_ORA);
                     int numeroPosti = Integer.parseInt(parti[4].trim());
 
                     // Ricerca l'utente corrispondente per username

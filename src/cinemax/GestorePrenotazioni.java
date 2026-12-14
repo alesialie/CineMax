@@ -252,7 +252,6 @@ public class GestorePrenotazioni {
         if (proiezione == null) {
             return 0;
         }
-        // [MODIFICA] Usa la costante centralizzata di Proiezione
         return Proiezione.CAPIENZA_SALA - getPostiOccupati(proiezione);
     }
 

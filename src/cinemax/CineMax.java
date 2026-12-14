@@ -13,8 +13,12 @@ import java.util.UUID;
  * e il menu iniziale da cui si accede come guest, ci si registra o si
  * effettua il login.
  *
- * @author Daria Alesia Ilie
+ * @author Daria Alesia Ilie - Matricola: 760592 - Sede: VA
+ *  @author Elisabetta Della Moretta - Matricola: 760859 - Sede: VA
+ *  @author Sara Parenzan - Matricola: 761574 - Sede: VA
+ *  @author Ranya El Kachtaoui - Matricola: 761627 - Sede: VA
  */
+
 public class CineMax {
 
     /**
@@ -30,7 +34,7 @@ public class CineMax {
 
         GestoreProiezioni gestoreProiezioni = new GestoreProiezioni(proiezioni);
         GestoreUtenti gestoreUtenti = new GestoreUtenti();
-        GestorePrenotazioni gestorePrenotazioni = new GestorePrenotazioni();
+        GestorePrenotazioni gestorePrenotazioni = new GestorePrenotazioni(prenotazioni);
 
         // =====================================================================
         // MENU PRINCIPALE
@@ -39,7 +43,7 @@ public class CineMax {
         boolean continua = true;
 
         while (continua) {
-            System.out.println("=== CineMax ===");
+            System.out.println("\n=== CineMax ===");
             System.out.println("1. Login");
             System.out.println("2. Registrati");
             System.out.println("3. Visualizza tutte le proiezioni");
@@ -59,9 +63,8 @@ public class CineMax {
                 case "3":
                     mostraLista(gestoreProiezioni.getProiezioni());
                     break;
-
                 case "4":
-                    menuRicerca(scanner, gestoreProiezioni);
+                    menuRicerca(scanner, gestoreProiezioni, gestorePrenotazioni);
                     break;
                 case "0":
                     continua = false;
@@ -96,15 +99,14 @@ public class CineMax {
 
         System.out.println("\nBenvenuto/a " + utenteLoggato.getNome() + " " + utenteLoggato.getCognome() + "!");
 
-        // In base al ruolo indirizziamo l'utente al menu dedicato
         if (utenteLoggato.getRuolo() == Ruolo.CLIENTE) {
             menuCliente(scanner, utenteLoggato, gestoreProiezioni, gestorePrenotazioni);
         } else if (utenteLoggato.getRuolo() == Ruolo.BIGLIETTAIO) {
-            // Se esiste un menu gestore, invocarlo qui
             System.out.println("Accesso come Bigliettaio.");
+            menuBigliettaio(scanner, gestorePrenotazioni);
         } else if (utenteLoggato.getRuolo() == Ruolo.PROIEZIONISTA) {
-            menuProiezionista(scanner, utenteLoggato, gestoreProiezioni, gestorePrenotazioni);
             System.out.println("Accesso effettuato come Proiezionista.");
+            menuProiezionista(scanner, utenteLoggato, gestoreProiezioni, gestorePrenotazioni);
         }
     }
 
@@ -135,7 +137,6 @@ public class CineMax {
             System.out.print("Domicilio (opzionale, premere INVIO per saltare): ");
             String domicilio = scanner.nextLine().trim();
 
-            // Di default, le registrazioni da menu pubblico creano utenti CLIENTE
             gestoreUtenti.registra(nome, cognome, username, password, dataNascita, domicilio, Ruolo.CLIENTE);
 
             System.out.println("\nRegistrazione completata con successo! Ora puoi effettuare il login.");
@@ -148,17 +149,20 @@ public class CineMax {
     }
 
     /**
-     * Menù per la scelta della ricerca
+     * Menù per la scelta della ricerca delle proiezioni
      */
-    private static void menuRicerca(Scanner scanner, GestoreProiezioni gestore) {
+    private static void menuRicerca(Scanner scanner, GestoreProiezioni gestore, GestorePrenotazioni gestorePrenotazioni) {
         System.out.println("\n--- RICERCA PROIEZIONI ---");
         System.out.println("1. Per titolo");
         System.out.println("2. Per genere");
-        System.out.println("3. Per fascia di prezzo");
+        System.out.println("3. Per intervallo di date");
+        System.out.println("4. Per fascia di prezzo");
+        System.out.println("5. Ricerca combinata");
         System.out.println("0. Torna indietro");
         System.out.print("Scelta criterio: ");
 
         String scelta = scanner.nextLine().trim();
+        DateTimeFormatter fmtData = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
         switch (scelta) {
             case "1":
@@ -174,6 +178,23 @@ public class CineMax {
                 break;
 
             case "3":
+                //Ricerca per intervallo di date richiesta dalle specifiche
+                try {
+                    System.out.print("Data inizio (GG/MM/AAAA, INVIO per nessun limite): ");
+                    String iniStr = scanner.nextLine().trim();
+                    LocalDateTime inizio = iniStr.isEmpty() ? null : LocalDate.parse(iniStr, fmtData).atStartOfDay();
+
+                    System.out.print("Data fine (GG/MM/AAAA, INVIO per nessun limite): ");
+                    String finStr = scanner.nextLine().trim();
+                    LocalDateTime fine = finStr.isEmpty() ? null : LocalDate.parse(finStr, fmtData).atTime(23, 59);
+
+                    mostraLista(gestore.cercaData(inizio, fine));
+                } catch (DateTimeParseException e) {
+                    System.out.println("Errore: formato data non valido. Usare GG/MM/AAAA.");
+                }
+                break;
+
+            case "4":
                 try {
                     System.out.print("Prezzo minimo (€): ");
                     double min = Double.parseDouble(scanner.nextLine());
@@ -182,6 +203,37 @@ public class CineMax {
                     mostraLista(gestore.cercaCosto(min, max));
                 } catch (NumberFormatException e) {
                     System.out.println("Errore: inserisci un valore numerico valido per il prezzo.");
+                }
+                break;
+
+            case "5":
+                //Ricerca avanzata/combinata richiesta dalle specifiche
+                try {
+                    System.out.print("Titolo (INVIO per saltare): ");
+                    String titAv = scanner.nextLine().trim();
+
+                    System.out.print("Genere (INVIO per saltare): ");
+                    String genAv = scanner.nextLine().trim();
+
+                    System.out.print("Data inizio GG/MM/AAAA (INVIO per saltare): ");
+                    String iniAvStr = scanner.nextLine().trim();
+                    LocalDateTime iniAv = iniAvStr.isEmpty() ? null : LocalDate.parse(iniAvStr, fmtData).atStartOfDay();
+
+                    System.out.print("Data fine GG/MM/AAAA (INVIO per saltare): ");
+                    String finAvStr = scanner.nextLine().trim();
+                    LocalDateTime finAv = finAvStr.isEmpty() ? null : LocalDate.parse(finAvStr, fmtData).atTime(23, 59);
+
+                    System.out.print("Prezzo minimo € (INVIO per 0): ");
+                    String minStr = scanner.nextLine().trim();
+                    double minAv = minStr.isEmpty() ? 0 : Double.parseDouble(minStr);
+
+                    System.out.print("Prezzo massimo € (INVIO per nessun limite): ");
+                    String maxStr = scanner.nextLine().trim();
+                    double maxAv = maxStr.isEmpty() ? -1 : Double.parseDouble(maxStr);
+
+                    mostraLista(gestore.cercaAvanzata(titAv, genAv, iniAv, finAv, minAv, maxAv));
+                } catch (DateTimeParseException | NumberFormatException e) {
+                    System.out.println("Errore nei parametri inseriti.");
                 }
                 break;
 
@@ -206,10 +258,12 @@ public class CineMax {
 
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-        System.out.println("TITOLO\t\tGENERE\t\tDATA E ORA\t\tPREZZO");
+        System.out.println("N.\tTITOLO\t\tGENERE\t\tDATA E ORA\t\tPREZZO");
 
-        for (Proiezione p : lista) {
-            System.out.println(p.getFilm().getTitolo() + "\t\t" +
+        for (int i = 0; i < lista.size(); i++) {
+            Proiezione p = lista.get(i);
+            System.out.println((i + 1) + ".\t" +
+                    p.getFilm().getTitolo() + "\t\t" +
                     p.getFilm().getGenere() + "\t\t" +
                     p.getDataOra().format(fmt) + "\t\t€" +
                     p.getCostoBiglietto());
@@ -217,20 +271,67 @@ public class CineMax {
     }
 
     /**
-     * Metodo di supporto per cercare il primo utente con ruolo CLIENTE nella lista.
+     * Procedura per modificare una prenotazione esistente del cliente.
      */
-    private static Utente trovaPrimoCliente(List<Utente> utenti) {
-        for (Utente u : utenti) {
-            if (u.getRuolo() == Ruolo.CLIENTE) {
-                return u;
-            }
+    private static void modificaPrenotazioneCliente(Scanner scanner, Utente cliente,
+                                                    GestoreProiezioni gestoreProiezioni, GestorePrenotazioni gestorePrenotazioni) {
+        System.out.println("\n--- MODIFICA PRENOTAZIONE ---");
+        mostraPrenotazioniCliente(cliente, gestorePrenotazioni);
+
+        List<Prenotazione> miePrenotazioni = gestorePrenotazioni.getPrenotazioniPerUtente(cliente);
+        if (miePrenotazioni.isEmpty()) {
+            return;
         }
-        return null;
+
+        System.out.print("\nInserisci il codice della prenotazione da modificare (INVIO per annullare): ");
+        String codice = scanner.nextLine().trim();
+        if (codice.isEmpty()) {
+            return;
+        }
+
+        Prenotazione daModificare = gestorePrenotazioni.cercaPerCodice(codice);
+        if (daModificare == null || !daModificare.getCliente().equals(cliente)) {
+            System.out.println("Prenotazione non trovata.");
+            return;
+        }
+
+        List<Proiezione> proiezioni = gestoreProiezioni.getProiezioni();
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
+        System.out.println("\nSeleziona la nuova proiezione:");
+        for (int i = 0; i < proiezioni.size(); i++) {
+            Proiezione p = proiezioni.get(i);
+            System.out.println((i + 1) + ". " + p.getFilm().getTitolo() +
+                    " | Data/Ora: " + p.getDataOra().format(fmt) +
+                    " | Posti disponibili: " + gestorePrenotazioni.getPostiDisponibili(p));
+        }
+
+        try {
+            System.out.print("Numero nuova proiezione (0 per annullare): ");
+            int idx = Integer.parseInt(scanner.nextLine().trim());
+            if (idx == 0) return;
+
+            if (idx < 1 || idx > proiezioni.size()) {
+                System.out.println("Selezione non valida.");
+                return;
+            }
+
+            Proiezione nuovaProiezione = proiezioni.get(idx - 1);
+            boolean esito = gestorePrenotazioni.modificaPrenotazione(cliente, daModificare, nuovaProiezione);
+
+            if (esito) {
+                gestorePrenotazioni.salvaPrenotazioni();
+                System.out.println("Prenotazione modificata con successo!");
+            } else {
+                System.out.println("Impossibile modificare la prenotazione (verificare che entrambe le date siano future e che ci siano posti disponibili).");
+            }
+        } catch (NumberFormatException e) {
+            System.out.println("Errore: Inserire un numero valido.");
+        }
     }
 
-    /**
-     * Sottomenu riservato agli utenti registrati con ruolo CLIENTE.
-     */
+    // ==================== AREA CLIENTE ====================
+
     private static void menuCliente(Scanner scanner, Utente cliente, GestoreProiezioni gestoreProiezioni, GestorePrenotazioni gestorePrenotazioni) {
         boolean inMenuCliente = true;
 
@@ -238,7 +339,8 @@ public class CineMax {
             System.out.println("\n=== AREA CLIENTE ===");
             System.out.println("1. Nuova prenotazione");
             System.out.println("2. Prenotazioni attive");
-            System.out.println("3. Annulla prenotazione");
+            System.out.println("3. Modifica prenotazione (cambio proiezione/data)");
+            System.out.println("4. Annulla prenotazione");
             System.out.println("0. Logout");
             System.out.print("Scelta: ");
 
@@ -254,6 +356,10 @@ public class CineMax {
                     break;
 
                 case "3":
+                    modificaPrenotazioneCliente(scanner, cliente, gestoreProiezioni, gestorePrenotazioni);
+                    break;
+
+                case "4":
                     annullaPrenotazioneCliente(scanner, cliente, gestorePrenotazioni);
                     break;
 
@@ -311,7 +417,6 @@ public class CineMax {
             System.out.print("Inserisci il numero di posti da prenotare: ");
             int numeroPosti = Integer.parseInt(scanner.nextLine());
 
-            // Generazione automatica di un codice univoco
             String codicePrenotazione = "PREN-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
 
             boolean esito = gestorePrenotazioni.effettuaPrenotazione(codicePrenotazione, cliente, proiezioneScelta, numeroPosti);
@@ -330,9 +435,6 @@ public class CineMax {
         }
     }
 
-    /**
-     * Stampa le prenotazioni attive associate al cliente loggato.
-     */
     private static void mostraPrenotazioniCliente(Utente cliente, GestorePrenotazioni gestorePrenotazioni) {
         List<Prenotazione> miePrenotazioni = gestorePrenotazioni.getPrenotazioniPerUtente(cliente);
 
@@ -390,9 +492,8 @@ public class CineMax {
         }
     }
 
-    /**
-     * Sottomenu riservato agli utenti con ruolo PROIEZIONISTA.
-     */
+    // ==================== AREA PROIEZIONISTA ====================
+
     private static void menuProiezionista(Scanner scanner, Utente proiezionista,
                                           GestoreProiezioni gestoreProiezioni, GestorePrenotazioni gestorePrenotazioni) {
         boolean inMenu = true;
@@ -463,7 +564,7 @@ public class CineMax {
 
             Film film = new Film(titolo, genere, regista, anno, durata, etaMinima);
 
-            System.out.print("Data e Ora (formato GG/MM/AAAA HH:mm, es. 25/12/2024 21:00): ");
+            System.out.print("Data e Ora (formato GG/MM/AAAA HH:mm, es. 25/12/2026 21:00): ");
             String dataOraStr = scanner.nextLine().trim();
 
             DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -603,7 +704,7 @@ public class CineMax {
     // ==================== AREA BIGLIETTAIO ====================
 
     /**
-     * [AGGIUNTA] Sottomenu riservato agli utenti con ruolo BIGLIETTAIO.
+     * Sottomenu riservato agli utenti con ruolo BIGLIETTAIO.
      */
     private static void menuBigliettaio(Scanner scanner, GestorePrenotazioni gestorePrenotazioni) {
         boolean inMenu = true;

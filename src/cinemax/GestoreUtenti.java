@@ -10,7 +10,7 @@ import java.util.List;
  * Gestisce le operazioni legate agli utenti del sistema Cinemax,
  * inclusa la registrazione, l'autenticazione (login) e la gestione della lista utenti.
  *
- * @author Daria Alesia Ilie
+ * @author Daria Alesia Ilie - Matricola: 760592 - Sede: VA
  */
 
 public class GestoreUtenti {
@@ -109,14 +109,6 @@ public class GestoreUtenti {
             throw new IllegalStateException("Algoritmo SHA-256 non disponibile", e);
         }
     }
-
-    /*TODO verificare se il metodo serve o eliminarlo
-     *
-
-    public List<Utente> getListaUtenti() {
-        return List.copyOf(listaUtenti);
-    }
-     */
 
     /**
      * Autentica un utente nel sistema verificando le credenziali fornite.
